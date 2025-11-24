@@ -4,6 +4,7 @@ const intensityValue = document.getElementById("intensityValue");
 const loadingEl = document.getElementById("loading");
 const responseEl = document.getElementById("response");
 const responsePanel = document.getElementById("response-panel");
+const emptyState = document.querySelector(".empty-state");
 
 const levelEl = document.getElementById("response-level");
 const sourceEl = document.getElementById("response-source");
@@ -13,6 +14,10 @@ const imageEl = document.getElementById("response-image");
 const microList = document.getElementById("micro-step-list");
 const breathingContainer = document.getElementById("breathing-guides");
 const resourceList = document.getElementById("resource-list");
+const aiResponseEl = document.getElementById("ai-response");
+const aiResponseLabel = document.getElementById("ai-response-label");
+const reassuranceEl = document.getElementById("response-reassurance");
+const reasoningEl = document.getElementById("response-reasoning");
 
 intensityInput?.addEventListener("input", (event) => {
   intensityValue.textContent = event.target.value;
@@ -48,14 +53,29 @@ form?.addEventListener("submit", async (event) => {
 });
 
 function toggleLoading(isLoading) {
-  document.querySelector(".empty-state")?.classList.toggle("hidden", isLoading);
+  // Toggle the spinner visibility based on isLoading status
   loadingEl.classList.toggle("hidden", !isLoading);
-  responseEl.classList.toggle("hidden", true);
+
+  if (isLoading) {
+    // WHEN LOADING STARTS:
+    // 1. Hide the empty state
+    emptyState?.classList.add("hidden");
+    // 2. Hide the previous results
+    responseEl.classList.add("hidden");
+    // 3. Hide the AI specific section so it doesn't flash old data
+    aiResponseEl?.classList.add("hidden");
+    reasoningEl?.classList.add("hidden");
+  } else {
+    // WHEN LOADING ENDS:
+    // We do NOT want to hide the responseEl here.
+    // renderResponse() handles showing the data.
+    // We only need to ensure the empty state stays hidden if we have data.
+  }
 }
 
 function renderResponse(data) {
   loadingEl.classList.add("hidden");
-  document.querySelector(".empty-state")?.classList.add("hidden");
+  emptyState?.classList.add("hidden");
 
   levelEl.textContent = `${data.level || "unknown"} level`;
   sourceEl.textContent = data.source === "gemini" ? "Gemini" : "Rule engine";
@@ -73,7 +93,22 @@ function renderResponse(data) {
   populateList(microList, data.microSteps || [], "micro");
   populateBreathing(breathingContainer, data.breathing || []);
   populateResources(resourceList, data.multimedia?.resources || []);
-
+const hasInsight = Boolean(data.reassurance || data.reasoning);
+  if (hasInsight) {
+    aiResponseLabel.textContent =
+      data.source === "gemini" ? "Gemini reflection" : "Care plan reflection";
+    reassuranceEl.textContent =
+      data.reassurance ||
+      "Thanks for sharing honestly. Let’s take the next small step together.";
+    reasoningEl.textContent = data.reasoning || "";
+    reasoningEl.classList.toggle("hidden", !data.reasoning);
+    aiResponseEl.classList.remove("hidden");
+  } else {
+    reassuranceEl.textContent = "";
+    reasoningEl.textContent = "";
+    aiResponseEl.classList.add("hidden");
+    reasoningEl.classList.add("hidden");
+  }
   responseEl.classList.remove("hidden");
   responsePanel.scrollIntoView({ behavior: "smooth" });
 }
