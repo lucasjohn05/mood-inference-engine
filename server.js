@@ -368,7 +368,7 @@ app.post("/api/analyze", async (req, res) => {
   });
 });
 
-app.get("*", (_, res) => {
+app.get(/^(?!\/api).*/, (_, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
